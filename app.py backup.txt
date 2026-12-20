@@ -1,0 +1,213 @@
+
+import streamlit as st
+import pandas as pd
+from pathlib import Path
+
+# ==========================================
+# PAGE CONFIGURATION
+# ==========================================
+
+st.set_page_config(
+    page_title="Student Academic Performance",
+    page_icon="🎓",
+    layout="wide"
+)
+
+BASE_DIR = Path(__file__).parent
+DATA_DIR = BASE_DIR / "Dataset"
+OUTPUT_DIR = BASE_DIR / "model_outputs"
+
+# ==========================================
+# LOAD DATA
+# ==========================================
+
+@st.cache_data
+def load_dataset(filename):
+    path = DATA_DIR / filename
+    return pd.read_csv(path, sep=";")
+
+@st.cache_data
+def load_model_results():
+    path = OUTPUT_DIR / "model_comparison.csv"
+    return pd.read_csv(path)
+
+# ==========================================
+# SIDEBAR
+# ==========================================
+
+st.sidebar.title("🎓 Student Analytics")
+st.sidebar.caption("Academic Performance Prediction System")
+
+page = st.sidebar.radio(
+    "Navigation",
+    [
+        "Dashboard",
+        "Data Exploration",
+        "Model Performance",
+        "About Project"
+    ]
+)
+
+# ==========================================
+# DASHBOARD
+# ==========================================
+
+if page == "Dashboard":
+
+    st.title("🎓 Student Academic Performance")
+    st.write(
+        "An interactive machine learning application "
+        "for analyzing and predicting student academic performance."
+    )
+
+    st.divider()
+
+    dataset_choice = st.selectbox(
+        "Select Dataset",
+        ["Student Mathematics", "Student Portuguese"]
+    )
+
+    filename = (
+        "Student-mat.csv"
+        if dataset_choice == "Student Mathematics"
+        else "Student-por.csv"
+    )
+
+    try:
+        df = load_dataset(filename)
+
+        col1, col2, col3 = st.columns(3)
+
+        with col1:
+            st.metric("Total Students", len(df))
+
+        with col2:
+            st.metric("Total Features", len(df.columns))
+
+        with col3:
+            st.metric(
+                "Average Final Grade",
+                f"{df['G3'].mean():.2f}/20"
+            )
+
+        st.divider()
+
+        st.subheader("Dataset Preview")
+        st.dataframe(df.head(10), use_container_width=True)
+
+        st.subheader("Final Grade Distribution")
+
+        st.bar_chart(
+            df["G3"].value_counts().sort_index()
+        )
+
+    except Exception as e:
+        st.error(f"Could not load dataset: {e}")
+
+# ==========================================
+# DATA EXPLORATION
+# ==========================================
+
+elif page == "Data Exploration":
+
+    st.title("📊 Data Exploration")
+    st.write("Explore student information and academic patterns.")
+
+    dataset_choice = st.selectbox(
+        "Choose Dataset",
+        ["Student Mathematics", "Student Portuguese"]
+    )
+
+    filename = (
+        "Student-mat.csv"
+        if dataset_choice == "Student Mathematics"
+        else "Student-por.csv"
+    )
+
+    try:
+        df = load_dataset(filename)
+
+        st.subheader("Dataset Information")
+
+        col1, col2 = st.columns(2)
+
+        col1.metric("Rows", df.shape[0])
+        col2.metric("Columns", df.shape[1])
+
+        st.subheader("Statistical Summary")
+        st.dataframe(df.describe(), use_container_width=True)
+
+        st.subheader("Feature Selection")
+
+        selected_feature = st.selectbox(
+            "Select a numerical feature",
+            df.select_dtypes(include="number").columns
+        )
+
+        st.bar_chart(df[selected_feature].value_counts().sort_index())
+
+    except Exception as e:
+        st.error(f"Error: {e}")
+
+# ==========================================
+# MODEL PERFORMANCE
+# ==========================================
+
+elif page == "Model Performance":
+
+    st.title("🤖 Machine Learning Performance")
+    st.write("Compare the performance of trained classification models.")
+
+    try:
+        results = load_model_results()
+
+        st.subheader("Model Comparison")
+        st.dataframe(results, use_container_width=True)
+
+        st.subheader("Accuracy Comparison")
+
+        accuracy_column = next(
+            (c for c in results.columns if c.lower() == "accuracy"),
+            None
+        )
+
+        if accuracy_column:
+            st.bar_chart(
+                results.set_index("Model")[accuracy_column]
+            )
+
+    except Exception as e:
+        st.error(f"Could not load model results: {e}")
+
+# ==========================================
+# ABOUT PROJECT
+# ==========================================
+
+elif page == "About Project":
+
+    st.title("About This Project")
+
+    st.markdown("""
+    ### Student Academic Performance Prediction
+
+    This project applies Data Mining and Machine Learning
+    techniques to analyze student academic performance.
+
+    **Project Objectives:**
+    - Explore student academic datasets.
+    - Identify important factors affecting performance.
+    - Train and compare classification models.
+    - Predict student academic outcomes.
+
+    **Machine Learning Algorithms:**
+    - Majority Classifier
+    - Decision Tree
+    - Tuned Decision Tree
+    - Random Forest
+
+    **Technology Stack:**
+    - Python
+    - Pandas
+    - Scikit-learn
+    - Streamlit
+    """)
